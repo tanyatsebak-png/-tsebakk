@@ -258,7 +258,74 @@ def s_cta(s, base):
     return c
 
 
-TYPES = {"cover": s_cover, "point": s_point, "text": s_text, "cta": s_cta}
+def s_anketa(s, base):
+    # Анкета: фото людини на весь кадр, рукописний заголовок угорі, короткі слова розкидані навколо.
+    # words: [{"text": "...", "x": 0..1, "y": px}] — x частка ширини (центр напису), y — центр першого рядка.
+    c = background(s, base, darken=s.get("darken", 40))
+    shade(c, 0, s.get("shade_top_h", 420), 190, up=True)
+    shade(c, s.get("shade_bottom", 900), H, 200)
+    y = s.get("top", 150)
+    if s.get("kicker"):
+        soft_text(c, (W / 2, y), s["kicker"].upper(), mont(21, "Bold"), CARAMEL_L)
+        y += 70
+    if s.get("script"):
+        soft_text(c, (W / 2, y + 10), typo(s["script"]), script(s.get("script_size", 96)), CARAMEL_L)
+    f = mont(s.get("word_size", 29), "Medium")
+    for wd in s.get("words", []):
+        yy = wd["y"]
+        for line in wd["text"].split("\n"):
+            soft_text(c, (W * wd["x"], yy), line, f, MILK)
+            yy += int(f.size * 1.12)
+    handle(c)
+    return c
+
+
+def s_prices(s, base):
+    # Сторінка з цінами: молочний фон «сторінки щоденника», шоколадний текст, ціни теракотою.
+    c = Image.new("RGBA", (W, H), MILK + (255,))
+    d = ImageDraw.Draw(c)
+    y = s.get("top", 230)
+    if s.get("kicker"):
+        d.text((W / 2, y), s["kicker"].upper(), font=mont(21, "Bold"), fill=TERRA, anchor="mm")
+        y += 75
+    if s.get("title"):
+        for line in s["title"].split("\n"):
+            d.text((W / 2, y), line, font=mont(s.get("title_size", 54), "SemiBold"), fill=CHOC, anchor="mm")
+            y += int(s.get("title_size", 54) * 1.06)
+    if s.get("script"):
+        d.text((W / 2, y + 12), typo(s["script"]), font=script(70), fill=(160, 103, 62), anchor="mm")
+        y += 90
+    y += 40
+    x0, x1 = 110, W - 110
+    for it in s.get("items", []):
+        d.line([(x0, y), (x1, y)], fill=(160, 103, 62), width=2)
+        y += 52
+        d.text((x0, y), it["name"], font=mont(36, "SemiBold"), fill=CHOC, anchor="lm")
+        d.text((x1, y), it["price"], font=mont(36, "Bold"), fill=TERRA, anchor="rm")
+        y += 46
+        if it.get("meta"):
+            d.text((x0, y), it["meta"].upper(), font=mont(19, "Bold"), fill=(160, 103, 62), anchor="lm")
+            y += 42
+        for line in wrap(it.get("text", ""), mont(26, "Light"), x1 - x0):
+            if line:
+                d.text((x0, y), line, font=mont(26, "Light"), fill=CHOC, anchor="lm")
+                y += 37
+        if it.get("note"):
+            d.text((x0, y + 4), typo(it["note"]), font=script(46), fill=(160, 103, 62), anchor="lm")
+            y += 52
+        y += 34
+    d.line([(x0, y), (x1, y)], fill=(160, 103, 62), width=2)
+    if s.get("footer"):
+        fy = s.get("footer_y", y + 90)
+        for line in wrap(s["footer"], mont(27, "Medium"), 860):
+            d.text((W / 2, fy), line, font=mont(27, "Medium"), fill=CHOC, anchor="mm")
+            fy += 40
+    d.text((W / 2, H - 50), HANDLE, font=mont(22, "Medium"), fill=(160, 103, 62), anchor="mm")
+    return c
+
+
+TYPES = {"cover": s_cover, "point": s_point, "text": s_text, "cta": s_cta,
+         "anketa": s_anketa, "prices": s_prices}
 
 
 def build(spec_path, out):
